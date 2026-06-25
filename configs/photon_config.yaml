@@ -1,0 +1,82 @@
+project:
+  name: "Photon_CNN_LSTM_Heatmap"
+  seed: 2026
+  train_seed: null
+  device: "auto"   # auto / cuda / cpu
+
+data:
+  raw_npz_path: "datasets/single_point_dataset.npz"
+  split_dir: "datasets/splits"
+  train_path: "datasets/splits/train.npz"
+  #train_path: "datasets/splits/train_shuffle_y.npz"
+  val_path: "datasets/splits/val.npz"
+  test_path: "datasets/splits/test.npz"
+  train_ratio: 0.70
+  val_ratio: 0.15
+  test_ratio: 0.15
+  batch_size: 8
+  num_workers: 0
+
+  # Input channels
+  use_log1p: true
+  normalize_x: true
+  normalize_y: true
+  add_time_channel: true
+  auxiliary_channel: "residual"     # none / residual / matched_filter
+  residual_window_bins: 205
+  matched_filter_sigma_ns: 1.0
+
+  # Global task gate, not sample-adaptive and not using labels at inference.
+  # 5 m corresponds to about 33.36 ns; 50 m corresponds to about 333.56 ns.
+  gate_min_ns: 0.0
+  gate_max_ns: 360.0
+
+  # Heatmap label width around the true echo time.
+  heatmap_sigma_ns: 1.2
+
+model:
+  type: "photon_cnn_lstm"
+  input_dim: 3                    # log histogram + time coordinate + residual
+  cnn_channels: [64, 128, 128]
+  cnn_kernel_sizes: [7, 5, 3]
+  use_batch_norm: true
+  pool_every: [false, false, false]
+  lstm_hidden_size: 128
+  lstm_num_layers: 2
+  lstm_dropout: 0.1
+  bidirectional: true
+  fc_hidden_size: 64
+  dropout: 0.1
+
+training:
+  epochs: 100
+  learning_rate: 0.001
+  weight_decay: 0.000001
+  optimizer: "adamw"
+  loss: "heatmap_kl_plus_depth"
+  depth_loss_weight: 0.2
+  depth_loss_normalized: true
+  grad_clip_norm: 5.0
+  scheduler: "plateau"
+  scheduler_factor: 0.5
+  scheduler_patience: 10
+  early_stopping_patience: 35
+  save_best_only: true
+
+output:
+  output_dir: "outputs/photon_depth_heatmap"
+  checkpoint_path: "outputs/photon_depth_heatmap/best_model.pth"
+  train_log_csv: "outputs/photon_depth_heatmap/train_log.csv"
+  test_result_csv: "outputs/photon_depth_heatmap/test_results.csv"
+  figure_dir: "outputs/photon_depth_heatmap/figures"
+  tensorboard_dir: "logs/photon_depth_heatmap"
+  use_tensorboard: true
+
+#output:
+ # output_dir: "outputs/photon_depth_heatmap_shuffle_check"
+  #checkpoint_path: "outputs/photon_depth_heatmap_shuffle_check/best_model.pth"
+  #train_log_csv: "outputs/photon_depth_heatmap_shuffle_check/train_log.csv"
+  #test_result_csv: "outputs/photon_depth_heatmap_shuffle_check/test_results.csv"
+  #figure_dir: "outputs/photon_depth_heatmap_shuffle_check/figures"
+  #tensorboard_dir: "logs/photon_depth_heatmap_shuffle_check"
+  #use_tensorboard: true

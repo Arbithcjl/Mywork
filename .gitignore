@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pth
+*.pt
+logs/
+outputs/
+datasets/*.npz
+datasets/splits/
+.DS_Store
+.vscode/
+.idea/
